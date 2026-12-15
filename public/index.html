@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+<base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ระบบจองห้องประชุม ศวก.4 สระบุรี</title>
-<link href="https://googleapis.com" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--g:#12875a;--ink:#1f332b;--mute:#6b7f76;--line:#e3ece7;--shadow:0 6px 24px rgba(18,80,55,.07)}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.6 Anuphan,sans-serif;background:#f6f9f7;color:var(--ink)}
+header{background:#fff;padding:14px 16px;text-align:center;border-top:5px solid;border-image:linear-gradient(90deg,#12875a 40%,#9ed36a 40% 60%,#ffd36b 60% 75%,#8fd0ee 75% 90%,#f59a9a 90%) 1;box-shadow:0 1px 0 var(--line)}
 h1,h2,h3{margin:0 0 10px;font-weight:600;line-height:1.4}
 h1{font-size:1.1rem;margin:0}h2{font-size:1.2rem}
+main{max-width:1100px;margin:auto;padding:16px 10px}
 button,input,select,textarea{font:inherit;color:inherit;padding:9px 14px;border-radius:10px;border:1px solid #d3e0d9;background:#fff}
 button{cursor:pointer;transition:background .15s}
 button:hover{background:#eef7f2}
@@ -18,6 +19,12 @@ button:disabled{opacity:.5}
 :focus-visible{outline:3px solid #8fd0b0;outline-offset:2px}
 button.p,button.cta{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
 button.p:hover,button.cta:hover{background:#0d6f49}
+.top{display:flex;align-items:center;gap:6px;margin-bottom:16px;white-space:nowrap;font-size:clamp(.75rem,3.4vw,1rem)}
+.top button{padding:9px clamp(8px,2.4vw,20px);border-radius:30px}
+.top .home{font-weight:600;background:#e4f4ec;border-color:transparent;color:#0d6f49}
+.top .cta{box-shadow:0 4px 14px rgba(18,135,90,.35)}
+.end{margin-left:auto;display:flex;gap:8px;align-items:center}
+@media(max-width:600px){.who{display:none}}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .bar h2{margin:0;min-width:150px;text-align:center}
 .legend{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
@@ -51,7 +58,7 @@ aside h1{padding:4px 8px 14px;margin-bottom:10px;border-bottom:1px solid #ffffff
 #nav button:hover{background:#ffffff1f}
 #nav button.on{background:#fff;color:#0d6f49;font-weight:600}
 .content{flex:1;min-width:0}
-main{max-width:1250px;margin:auto;padding:16px}
+main{max-width:1250px;padding:16px}
 .head{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:14px}
 .head h2{margin:0 auto 0 0;font-size:1.5rem}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
@@ -84,19 +91,8 @@ main{max-width:1250px;margin:auto;padding:16px}
 let D, token='', page='dash', day=new Date().toLocaleDateString('sv-SE'), month=new Date(), filter='', table='Rooms', A;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-
-// เชื่อมต่อ API บน Render โดยตรง
-const run = async (fn, ...args) => {
-  const res = await fetch('/api/rpc/' + fn, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ args })
-  });
-  const data = await res.json();
-  if (!data.success) throw new Error(data.error || 'เกิดข้อผิดพลาด');
-  return data.result;
-};
-
+//const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+const run=(fn,...args)=>fetch('/api/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({args})}).then(r=>r.json()).then(d=>{if(!d.success)throw new Error(d.error);return d.result});
 const fail=e=>alert(e.message);
 const ST={pending:'รออนุมัติ',approved:'อนุมัติแล้ว',done:'เสร็จสิ้น',cancelled:'ยกเลิก'};
 const NAME={Bookings:'การจอง',People:'ชื่อผู้ขอจอง',Labs:'ห้องปฏิบัติการ',Rooms:'ห้องประชุม',Equipment:'อุปกรณ์/ครุภัณฑ์',Users:'ผู้ใช้งานและสิทธิ์'};
@@ -146,98 +142,130 @@ function dash(){
   const live=D.bookings.filter(b=>b.status!=='cancelled');
   const on=d=>live.filter(b=>b.startDate<=d&&b.endDate>=d);
   const busy=new Set(on(today).filter(b=>b.startTime<=hm&&b.endTime>hm).map(b=>b.room));
-const stats=[['การจองวันนี้',on(today).length,'#2563eb'],['ห้องว่างตอนนี้',D.rooms.filter(r=>!busy.has(r.name)).length,'#168a52'],['ห้องทั้งหมด',D.rooms.length,'#7c3aed'],['คำขอรออนุมัติ',live.filter(b=>b.status==='pending').length,'#d9600a']];
-const list=on(day);
-from=Math.min(8,...list.map(b=>+b.startTime.slice(0,2)));
-to=Math.max(18,...list.map(b=>Math.ceil(mins(b.endTime)/60)));
-const span=(to-from)60,pos=m=>(m-from60)/span100,line=pos(mins(hm));
-const rows=D.rooms.map((r,i)=><div class="row"><div><b>${esc(r.name)}</b><br>${esc(r.capacity)} ที่นั่ง</div><div class="lane" style="--step:${100/(to-from)}%" onclick="pickSlot(event,${i})">+
-list.filter(b=>b.room===r.name).map(b=><button class="blk ${b.status}" style="left:${pos(mins(b.startTime))}%;width:${(mins(b.endTime)-mins(b.startTime))/span*100}%" title="${esc(b.title)}" onclick="event.stopPropagation();detail('${esc(b.id)}')">${esc(b.title)}</button>).join('')+
-(day===today&&line>=0&&line<=100?<i class="now" style="left:${line}%"></i>:'')+'').join('');
-const next=live.filter(b=>b.endDate+b.endTime>=today+hm).sort((a,b)=>(a.startDate+a.startTime).localeCompare(b.startDate+b.startTime)).slice(0,6);
-return <div class="stats">${stats.map(([l,n,c])=>${l}${n}).join('')}</div> <div class="dash"><div><div class="card pad"><h3>ตารางการใช้ห้อง</h3> <div class="bar"><button onclick="shift(-1)" aria-label="วันก่อน">‹</button><input type="date" value="${day}" onchange="day=this.value||day;render()" aria-label="เลือกวันที่"><button onclick="shift(1)" aria-label="วันถัดไป">›</button><button onclick="day=iso(new Date());render()">วันนี้</button><b>${th(day)}</b></div> <div class="scroll"><div style="min-width:620px"><div class="row"><span></span><div class="hours">${Array.from({length:to-from},(_,i)=>${String(from+i).padStart(2,'0')}:00).join('')}</div></div>${rows}</div></div> <div class="bar"><small>กดช่องว่างเพื่อจอง</small>${['pending','approved','done'].map(tag).join('')}</div></div> <div class="card pad" style="margin-top:14px"><h3>ปฏิทินการจอง</h3>${calendar()}</div></div> <div class="card pad"><h3>การจองที่กำลังจะถึง</h3>${next.map(b=>${b.startTime} ${esc(b.title)}
-${th(b.startDate)} ${esc(b.room)}, ${esc(b.person)}
-${tag(b.status)}).join('')||'<p>ยังไม่มีการจอง กดปุ่มขอจองห้องประชุมเพื่อเริ่มได้เลย</p>'}</div></div>;
+  const stats=[['การจองวันนี้',on(today).length,'#2563eb'],['ห้องว่างตอนนี้',D.rooms.filter(r=>!busy.has(r.name)).length,'#168a52'],['ห้องทั้งหมด',D.rooms.length,'#7c3aed'],['คำขอรออนุมัติ',live.filter(b=>b.status==='pending').length,'#d9600a']];
+  const list=on(day);
+  from=Math.min(8,...list.map(b=>+b.startTime.slice(0,2)));
+  to=Math.max(18,...list.map(b=>Math.ceil(mins(b.endTime)/60)));
+  const span=(to-from)*60,pos=m=>(m-from*60)/span*100,line=pos(mins(hm));
+  const rows=D.rooms.map((r,i)=>`<div class="row"><div><b>${esc(r.name)}</b><br>${esc(r.capacity)} ที่นั่ง</div><div class="lane" style="--step:${100/(to-from)}%" onclick="pickSlot(event,${i})">`+
+    list.filter(b=>b.room===r.name).map(b=>`<button class="blk ${b.status}" style="left:${pos(mins(b.startTime))}%;width:${(mins(b.endTime)-mins(b.startTime))/span*100}%" title="${esc(b.title)}" onclick="event.stopPropagation();detail('${esc(b.id)}')">${esc(b.title)}</button>`).join('')+
+    (day===today&&line>=0&&line<=100?`<i class="now" style="left:${line}%"></i>`:'')+'</div></div>').join('');
+  const next=live.filter(b=>b.endDate+b.endTime>=today+hm).sort((a,b)=>(a.startDate+a.startTime).localeCompare(b.startDate+b.startTime)).slice(0,6);
+  return `<div class="stats">${stats.map(([l,n,c])=>`<div class="stat" style="background:${c}">${l}<b>${n}</b></div>`).join('')}</div>
+  <div class="dash"><div><div class="card pad"><h3>ตารางการใช้ห้อง</h3>
+  <div class="bar"><button onclick="shift(-1)" aria-label="วันก่อน">‹</button><input type="date" value="${day}" onchange="day=this.value||day;render()" aria-label="เลือกวันที่"><button onclick="shift(1)" aria-label="วันถัดไป">›</button><button onclick="day=iso(new Date());render()">วันนี้</button><b>${th(day)}</b></div>
+  <div class="scroll"><div style="min-width:620px"><div class="row"><span></span><div class="hours">${Array.from({length:to-from},(_,i)=>`<span>${String(from+i).padStart(2,'0')}:00</span>`).join('')}</div></div>${rows}</div></div>
+  <div class="bar"><small>กดช่องว่างเพื่อจอง</small>${['pending','approved','done'].map(tag).join('')}</div></div>
+  <div class="card pad" style="margin-top:14px"><h3>ปฏิทินการจอง</h3>${calendar()}</div></div>
+  <div class="card pad"><h3>การจองที่กำลังจะถึง</h3>${next.map(b=>`<button class="next" onclick="detail('${esc(b.id)}')"><b>${b.startTime} ${esc(b.title)}</b><br><small>${th(b.startDate)} ${esc(b.room)}, ${esc(b.person)}</small><br>${tag(b.status)}</button>`).join('')||'<p>ยังไม่มีการจอง กดปุ่มขอจองห้องประชุมเพื่อเริ่มได้เลย</p>'}</div></div>`;
 }
 function pickSlot(e,i){
-const box=e.currentTarget.getBoundingClientRect();
-const h=Math.min(22,Math.floor(from+(e.clientX-box.left)/box.width(to-from)));
-const f=n=>String(n).padStart(2,'0')+':00';
-bookForm({room:D.rooms[i].name,startDate:day,endDate:day,startTime:f(h),endTime:f(h+1)});
+  const box=e.currentTarget.getBoundingClientRect();
+  const h=Math.min(22,Math.floor(from+(e.clientX-box.left)/box.width*(to-from)));
+  const f=n=>String(n).padStart(2,'0')+':00';
+  bookForm({room:D.rooms[i].name,startDate:day,endDate:day,startTime:f(h),endTime:f(h+1)});
 }
 function calendar(){
-const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
-let h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=><b>${d}</b>).join('')+''.repeat(first);
-for(let i=1;i<=n;i++){
-const day=${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')};
-h+=<div class="${new Date(y,m,i).toDateString()===new Date().toDateString()?'today':''}">${i}+D.bookings.filter(b=>b.startDate<=day&&b.endDate>=day).sort((a,b)=>a.startTime.localeCompare(b.startTime))
-.map(b=><button class="ev ${b.status}" onclick="detail('${esc(b.id)}')">${b.startTime} ${esc(b.title)}</button>).join('')+'';
-}
-return <div class="bar"><button onclick="move(-1)" aria-label="เดือนก่อน">‹</button><h2>${month.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</h2><button onclick="move(1)" aria-label="เดือนถัดไป">›</button><div class="legend">${Object.keys(ST).map(tag).join('')}</div></div><div class="card"><div class="cal">${h}</div></div>;
+  const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+  let h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<b>${d}</b>`).join('')+'<span></span>'.repeat(first);
+  for(let i=1;i<=n;i++){
+    const day=`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+    h+=`<div class="${new Date(y,m,i).toDateString()===new Date().toDateString()?'today':''}">${i}`+D.bookings.filter(b=>b.startDate<=day&&b.endDate>=day).sort((a,b)=>a.startTime.localeCompare(b.startTime))
+      .map(b=>`<button class="ev ${b.status}" onclick="detail('${esc(b.id)}')">${b.startTime} ${esc(b.title)}</button>`).join('')+'</div>';
+  }
+  return `<div class="bar"><button onclick="move(-1)" aria-label="เดือนก่อน">‹</button><h2>${month.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</h2><button onclick="move(1)" aria-label="เดือนถัดไป">›</button><div class="legend">${Object.keys(ST).map(tag).join('')}</div></div><div class="card"><div class="cal">${h}</div></div>`;
 }
 function move(k){month=new Date(month.getFullYear(),month.getMonth()+k,1);render()}
 function detail(id){
-const b=D.bookings.find(x=>x.id===id),room=D.rooms.find(r=>r.name===b.room);
-open(<h2>${esc(b.title)}</h2>${tag(b.status)}<p>${when(b)}</p>+
-['person','lab','phone','room','layout','equipment','attendees','created','approver','approvedAt','cancelReason'].filter(k=>b[k])
-.map(k=><div><b>${COL[k]}:</b> ${esc(show(k,b[k]))}</div>).join('')+imgs(room?.images)+
-(D.me&&b.status!=='done'?<p class="bar">${b.status==='pending'?อนุมัติ:''}${b.status!=='cancelled'?ยกเลิกการจอง:''}</p>:''));
+  const b=D.bookings.find(x=>x.id===id),room=D.rooms.find(r=>r.name===b.room);
+  open(`<h2>${esc(b.title)}</h2>${tag(b.status)}<p>${when(b)}</p>`+
+    ['person','lab','phone','room','layout','equipment','attendees','created','approver','approvedAt','cancelReason'].filter(k=>b[k])
+      .map(k=>`<div><b>${COL[k]}:</b> ${esc(show(k,b[k]))}</div>`).join('')+imgs(room?.images)+
+    (D.me&&b.status!=='done'?`<p class="bar">${b.status==='pending'?`<button class="p" onclick="act('${esc(id)}','approved',this)">อนุมัติ</button>`:''}${b.status!=='cancelled'?`<button onclick="cancelForm('${esc(id)}')">ยกเลิกการจอง</button>`:''}</p>`:''));
 }
 async function act(id,s,btn,reason){
-btn.disabled=true;
-try{await run('setStatus',token,id,s,reason);dlg.close();await load()}catch(e){fail(e);btn.disabled=false}
+  btn.disabled=true;
+  try{await run('setStatus',token,id,s,reason);dlg.close();await load()}catch(e){fail(e);btn.disabled=false}
 }
 function cancelForm(id){
-const b=D.bookings.find(x=>x.id===id);
-open(<h2>ยกเลิกการจอง</h2><p>${esc(b.title)}<br>${when(b)}</p><form onsubmit="doCancel(event,'${esc(id)}')"><label>เหตุผลที่ยกเลิก *<textarea name="reason" rows="3" required></textarea></label><button class="p">ยืนยันยกเลิกการจอง</button></form>);
+  const b=D.bookings.find(x=>x.id===id);
+  open(`<h2>ยกเลิกการจอง</h2><p>${esc(b.title)}<br>${when(b)}</p><form onsubmit="doCancel(event,'${esc(id)}')"><label>เหตุผลที่ยกเลิก *<textarea name="reason" rows="3" required></textarea></label><button class="p">ยืนยันยกเลิกการจอง</button></form>`);
 }
 function doCancel(e,id){
-e.preventDefault();
-const reason=e.target.reason.value.trim();
-if(!reason)return alert('กรุณาระบุเหตุผลที่ยกเลิก');
-act(id,'cancelled',e.target.querySelector('button'),reason);
+  e.preventDefault();
+  const reason=e.target.reason.value.trim();
+  if(!reason)return alert('กรุณาระบุเหตุผลที่ยกเลิก');
+  act(id,'cancelled',e.target.querySelector('button'),reason);
 }
 function bookForm(preset){
-const pick=(k,label,list)=><label>${label} *<input name="${k}" list="l_${k}" required placeholder="พิมพ์เพื่อค้นหา" autocomplete="off"><datalist id="l_${k}">${opts(list)}</datalist></label>;
-open(`ขอจองห้องประชุม
-${pick('person','ชื่อ-สกุลผู้ขอจอง',D.people)}${pick('lab','ห้องปฏิบัติการ',D.labs)}
-เบอร์โทรติดต่อ
-หัวข้อ/เรื่องการประชุม *
-${pick('room','ห้องประชุม',D.rooms)}
-${['startDate','startTime','endDate','endTime'].map(k=><label>${COL[k]} *<input name="${k}" type="${k.endsWith('Date')?'date':'time'}" required></label>).join('')}
-จองหลายวันจะใช้ช่วงเวลาเดียวกันทุกวัน
-อุปกรณ์เพิ่มเติม${D.equipment.map(x=><div><input type="checkbox" name="eq" value="${esc(x.name)}"> ${esc(x.name)}</div>).join('')}
-จำนวนผู้เข้าร่วมประชุม
-ส่งคำขอจองห้องประชุม); const f=dlg.querySelector('form'); f.person.onchange=()=>{const p=D.people.find(p=>p.name===f.person.value);if(p?.lab)f.lab.value=p.lab}; f.room.onchange=()=>{const r=D.rooms.find(r=>r.name===f.room.value); $('#extra').innerHTML=!r?'':(r.layouts?รูปแบบการจัดห้อง *เลือกรูปแบบ${r.layouts.split(',').map(x=><option>${esc(x.trim())}</option>).join('')}:'')+ความจุ ${esc(r.capacity)} คน${imgs(r.images)}}; if(preset){for(const k in preset)f[k].value=preset[k];f.room.onchange()} } async function send(e){ e.preventDefault(); const f=e.target,fd=new FormData(f),o=Object.fromEntries(fd); o.equipment=fd.getAll('eq').join(', ');delete o.eq; const btn=f.querySelector('button.p');btn.disabled=true; try{await run('createBooking',o);dlg.close();alert('ส่งคำขอแล้ว รอการอนุมัติ');await load()}catch(x){fail(x);btn.disabled=false} } function review(){ const list=D.bookings.filter(b=>!filter||b.status===filter).sort((a,b)=>(b.startDate+b.startTime).localeCompare(a.startDate+a.startTime)); return ทุกสถานะ${Object.entries(ST).map(([k,v])=><option value="${k}" ${k===filter?'selected':''}>${v}</option>).join('')}
-วันเวลาหัวข้อห้องผู้ขอสถานะผู้อนุมัติ/ยกเลิก${list.map(b=><tr><td>${when(b)}</td><td>${esc(b.title)}</td><td>${esc(b.room)}</td><td>${esc(b.person)}</td><td>${tag(b.status)}${b.cancelReason?
-${esc(b.cancelReason)}:''}</td><td>${esc(b.approver)}</td><td><button onclick="detail('${esc(b.id)}')">ตรวจสอบ</button></td></tr>).join('')||'ยังไม่มีรายการ'}; } function admin(){ const cols=A.cols.filter(c=>!['id','images'].includes(c)); return ${Object.entries(NAME).map(([k,v])=><option value="${k}" ${k===table?'selected':''}>${v}</option>).join('')}${table!=='Bookings'?'เพิ่มรายการ':''}
-${cols.map(c=><th>${COL[c]}</th>).join('')}${A.rows.map((r,i)=><tr>${cols.map(c=>${esc(show(c,r[c]))}).join('')}<td><button onclick="edit(${i})">แก้ไข</button> <button onclick="del(${i})">ลบ</button></td></tr>).join('')}; } function edit(i){ const r=A.rows[i]||{}; const choices={role:{admin:'ผู้ดูแลระบบ',approver:'ผู้อนุมัติ'},status:{pending:ST.pending,approved:ST.approved,cancelled:ST.cancelled}}; open(${NAME[table]}${A.cols.filter(c=>!['id','created','approvedAt'].includes(c)).map(c=><label>${COL[c]}${choices[c] ?${Object.entries(choices[c]).map(([k,v])=><option value="${k}" ${r[c]===k?'selected':''}>${v}</option>).join('')} :}</label>).join('')}
-${table==='Rooms'?'แนบรูปห้อง (เลือกได้หลายรูป)'+imgs(r.images):''}
-บันทึก
-`);
+  const pick=(k,label,list)=>`<label>${label} *<input name="${k}" list="l_${k}" required placeholder="พิมพ์เพื่อค้นหา" autocomplete="off"><datalist id="l_${k}">${opts(list)}</datalist></label>`;
+  open(`<h2>ขอจองห้องประชุม</h2><form onsubmit="send(event)">
+  ${pick('person','ชื่อ-สกุลผู้ขอจอง',D.people)}${pick('lab','ห้องปฏิบัติการ',D.labs)}
+  <label>เบอร์โทรติดต่อ<input name="phone" type="tel"></label>
+  <label>หัวข้อ/เรื่องการประชุม *<input name="title" required></label>
+  ${pick('room','ห้องประชุม',D.rooms)}<div id="extra"></div>
+  <div class="two">${['startDate','startTime','endDate','endTime'].map(k=>`<label>${COL[k]} *<input name="${k}" type="${k.endsWith('Date')?'date':'time'}" required></label>`).join('')}</div>
+  <small>จองหลายวันจะใช้ช่วงเวลาเดียวกันทุกวัน</small>
+  <fieldset><legend>อุปกรณ์เพิ่มเติม</legend>${D.equipment.map(x=>`<div><input type="checkbox" name="eq" value="${esc(x.name)}"> ${esc(x.name)}</div>`).join('')}</fieldset>
+  <label>จำนวนผู้เข้าร่วมประชุม<input name="attendees" type="number" min="1"></label>
+  <button class="p">ส่งคำขอจองห้องประชุม</button></form>`);
+  const f=dlg.querySelector('form');
+  f.person.onchange=()=>{const p=D.people.find(p=>p.name===f.person.value);if(p?.lab)f.lab.value=p.lab};
+  f.room.onchange=()=>{const r=D.rooms.find(r=>r.name===f.room.value);
+    $('#extra').innerHTML=!r?'':(r.layouts?`<label>รูปแบบการจัดห้อง *<select name="layout" required><option value="">เลือกรูปแบบ</option>${r.layouts.split(',').map(x=>`<option>${esc(x.trim())}</option>`).join('')}</select></label>`:'')+`<p>ความจุ ${esc(r.capacity)} คน${imgs(r.images)}</p>`};
+  if(preset){for(const k in preset)f[k].value=preset[k];f.room.onchange()}
+}
+async function send(e){
+  e.preventDefault();
+  const f=e.target,fd=new FormData(f),o=Object.fromEntries(fd);
+  o.equipment=fd.getAll('eq').join(', ');delete o.eq;
+  const btn=f.querySelector('button.p');btn.disabled=true;
+  try{await run('createBooking',o);dlg.close();alert('ส่งคำขอแล้ว รอการอนุมัติ');await load()}catch(x){fail(x);btn.disabled=false}
+}
+function review(){
+  const list=D.bookings.filter(b=>!filter||b.status===filter).sort((a,b)=>(b.startDate+b.startTime).localeCompare(a.startDate+a.startTime));
+  return `<div class="bar"><select onchange="filter=this.value;render()" aria-label="กรองสถานะ"><option value="">ทุกสถานะ</option>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===filter?'selected':''}>${v}</option>`).join('')}</select></div>
+  <div class="card scroll"><table><tr><th>วันเวลา</th><th>หัวข้อ</th><th>ห้อง</th><th>ผู้ขอ</th><th>สถานะ</th><th>ผู้อนุมัติ/ยกเลิก</th><th></th></tr>${list.map(b=>`<tr><td>${when(b)}</td><td>${esc(b.title)}</td><td>${esc(b.room)}</td><td>${esc(b.person)}</td><td>${tag(b.status)}${b.cancelReason?`<br><small>${esc(b.cancelReason)}</small>`:''}</td><td>${esc(b.approver)}</td><td><button onclick="detail('${esc(b.id)}')">ตรวจสอบ</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีรายการ</td></tr>'}</table></div>`;
+}
+function admin(){
+  const cols=A.cols.filter(c=>!['id','images'].includes(c));
+  return `<div class="bar"><select onchange="table=this.value;go('admin')" aria-label="เลือกข้อมูล">${Object.entries(NAME).map(([k,v])=>`<option value="${k}" ${k===table?'selected':''}>${v}</option>`).join('')}</select>${table!=='Bookings'?'<button class="p" onclick="edit(-1)">เพิ่มรายการ</button>':''}</div>
+  <div class="card scroll"><table><tr>${cols.map(c=>`<th>${COL[c]}</th>`).join('')}<th></th></tr>${A.rows.map((r,i)=>`<tr>${cols.map(c=>`<td>${esc(show(c,r[c]))}</td>`).join('')}<td><button onclick="edit(${i})">แก้ไข</button> <button onclick="del(${i})">ลบ</button></td></tr>`).join('')}</table></div>`;
+}
+function edit(i){
+  const r=A.rows[i]||{};
+  const choices={role:{admin:'ผู้ดูแลระบบ',approver:'ผู้อนุมัติ'},status:{pending:ST.pending,approved:ST.approved,cancelled:ST.cancelled}};
+  open(`<h2>${NAME[table]}</h2><form onsubmit="save(event,${i})">${A.cols.filter(c=>!['id','created','approvedAt'].includes(c)).map(c=>`<label>${COL[c]}${choices[c]
+    ?`<select name="${c}">${Object.entries(choices[c]).map(([k,v])=>`<option value="${k}" ${r[c]===k?'selected':''}>${v}</option>`).join('')}</select>`
+    :`<input name="${c}" value="${esc(r[c])}" type="text">`}</label>`).join('')}
+  ${table==='Rooms'?'<label>แนบรูปห้อง (เลือกได้หลายรูป)<input id="files" type="file" accept="image/*" multiple></label>'+imgs(r.images):''}
+  <p><button class="p">บันทึก</button></p></form>`);
 }
 const read=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
 async function save(e,i){
-e.preventDefault();
-const f=e.target,o={...A.rows[i],...Object.fromEntries(new FormData(f))},btn=f.querySelector('button.p');
-btn.disabled=true;
-try{
-for(const file of f.querySelector('#files')?.files||[]){
-const url=await run('uploadImage',token,await read(file),file.name);
-o.images=[o.images,url].filter(Boolean).join(',');
-}
-await run('adminSave',token,table,o);dlg.close();await load();
-}catch(x){fail(x);btn.disabled=false}
+  e.preventDefault();
+  const f=e.target,o={...A.rows[i],...Object.fromEntries(new FormData(f))},btn=f.querySelector('button.p');
+  btn.disabled=true;
+  try{
+    for(const file of f.querySelector('#files')?.files||[]){
+      const url=await run('uploadImage',token,await read(file),file.name);
+      o.images=[o.images,url].filter(Boolean).join(',');
+    }
+    await run('adminSave',token,table,o);dlg.close();await load();
+  }catch(x){fail(x);btn.disabled=false}
 }
 async function del(i){
-if(!confirm('ลบรายการนี้ถาวร?'))return;
-try{await run('adminDelete',token,table,A.rows[i].id);await load()}catch(e){fail(e)}
+  if(!confirm('ลบรายการนี้ถาวร?'))return;
+  try{await run('adminDelete',token,table,A.rows[i].id);await load()}catch(e){fail(e)}
 }
 function loginForm(){
-open(<h2>เข้าสู่ระบบผู้อนุมัติ/ผู้ดูแล</h2><form onsubmit="doLogin(event)"><label>ชื่อผู้ใช้<input name="u" required></label><label>รหัสผ่าน<input name="p" type="password" required></label><button class="p">เข้าสู่ระบบ</button></form>);
+  open(`<h2>เข้าสู่ระบบผู้อนุมัติ/ผู้ดูแล</h2><form onsubmit="doLogin(event)"><label>ชื่อผู้ใช้<input name="u" required></label><label>รหัสผ่าน<input name="p" type="password" required></label><button class="p">เข้าสู่ระบบ</button></form>`);
 }
 async function doLogin(e){
-e.preventDefault();
-try{token=await run('login',e.target.u.value,e.target.p.value);dlg.close();await load()}catch(x){fail(x)}
+  e.preventDefault();
+  try{token=await run('login',e.target.u.value,e.target.p.value);dlg.close();await load()}catch(x){fail(x)}
 }
 load().catch(fail);
+</script>
+</body>
+</html>
