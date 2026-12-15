@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบจองห้องประชุม ศวก.4 สระบุรี</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+:root{--g:#12875a;--ink:#1f332b;--mute:#6b7f76;--line:#e3ece7;--shadow:0 6px 24px rgba(18,80,55,.07)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 Anuphan,sans-serif;background:#f6f9f7;color:var(--ink)}
+h1,h2,h3{margin:0 0 10px;font-weight:600;line-height:1.4}
+h1{font-size:1.1rem;margin:0}h2{font-size:1.2rem}
+button,input,select,textarea{font:inherit;color:inherit;padding:9px 14px;border-radius:10px;border:1px solid #d3e0d9;background:#fff}
+button{cursor:pointer;transition:background .15s}
+button:hover{background:#eef7f2}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #8fd0b0;outline-offset:2px}
+button.p,button.cta{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+button.p:hover,button.cta:hover{background:#0d6f49}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar h2{margin:0;min-width:150px;text-align:center}
+.legend{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line)}
+.cal>*{background:#fff}
+.cal>div{min-height:98px;padding:6px 4px;font-size:.82rem;color:var(--mute)}
+.cal>b{text-align:center;padding:8px 0;font-weight:600;color:var(--mute)}
+.cal>div.today{background:#effaf4;color:var(--g);font-weight:600}
+.cal .ev{display:block;width:100%;text-align:left;border:0;border-left:3px solid;padding:2px 5px;margin-top:4px;border-radius:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.75rem;font-weight:400}
+.cal .pending,.pending{background:#fff3cc;color:#6f5300;border-color:#f2bd1d}
+.cal .approved,.approved{background:#dcf3e5;color:#11663f;border-color:#1f9d63}
+.cal .done,.done{background:#ddf0fb;color:#14597c;border-color:#3aa7dc}
+.cal .cancelled,.cancelled{background:#fde4e4;color:#9c2b2b;border-color:#e26060}
+.tag{padding:2px 12px;border-radius:20px;font-size:.82rem;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+td,th{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:.88rem}
+th{background:#f1f7f4;color:var(--mute);font-weight:600}
+dialog{border:0;border-radius:20px;width:min(560px,94vw);padding:22px;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+dialog::backdrop{background:rgba(20,50,38,.35);backdrop-filter:blur(3px)}
+dialog label{display:block;margin-bottom:12px}
+dialog label>input,dialog label>select,dialog label>textarea{display:block;width:100%;margin-top:4px}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+img{max-width:100%;border-radius:12px;margin-top:6px}
+.app{display:flex;min-height:100vh}
+aside{width:220px;flex:none;background:linear-gradient(180deg,#07412c,#12875a);color:#fff;padding:16px 10px}
+aside h1{padding:4px 8px 14px;margin-bottom:10px;border-bottom:1px solid #ffffff33}
+#nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;margin-bottom:4px}
+#nav button:hover{background:#ffffff1f}
+#nav button.on{background:#fff;color:#0d6f49;font-weight:600}
+.content{flex:1;min-width:0}
+main{max-width:1250px;margin:auto;padding:16px}
+.head{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.head h2{margin:0 auto 0 0;font-size:1.5rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+.stat{color:#fff;border-radius:16px;padding:14px 18px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:2rem;line-height:1.2}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
+.pad{padding:16px}
+.row{display:grid;grid-template-columns:140px 1fr;gap:8px;align-items:center;margin-bottom:6px;font-size:.82rem;line-height:1.3}
+.lane{position:relative;height:38px;border-radius:8px;background:#eaf7ef repeating-linear-gradient(90deg,#bfe3cd 0 1px,transparent 1px var(--step));cursor:pointer}
+.hours{display:flex;color:var(--mute)}.hours span{flex:1}
+.lane .blk{position:absolute;top:3px;bottom:3px;padding:0 6px;border:1px solid;border-radius:7px;font-size:.75rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.now{position:absolute;top:0;bottom:0;width:2px;background:#2563eb;pointer-events:none}
+.next{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}
+@media(max-width:1050px){.dash{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.app{display:block}aside{width:auto;padding:10px}#nav{display:flex;overflow-x:auto;white-space:nowrap}#nav button{width:auto}}
+#nav button.book{background:#ffd36b;color:#3d2500;font-weight:600}
+#nav button.book:hover{background:#ffdf91}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside><h1>ระบบจองห้องประชุม<br><small>ศูนย์วิทยาศาสตร์การแพทย์ที่ 4 สระบุรี</small></h1><nav id="nav"></nav></aside>
+<div class="content"><main>
+<div class="head" id="head"></div>
+<section id="view">กำลังโหลด…</section>
+</main></div></div>
+<dialog id="dlg"></dialog>
+<script>
+let D, token='', page='dash', day=new Date().toLocaleDateString('sv-SE'), month=new Date(), filter='', table='Rooms', A;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// เชื่อมต่อ API บน Render โดยตรง
+const run = async (fn, ...args) => {
+  const res = await fetch('/api/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ args })
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'เกิดข้อผิดพลาด');
+  return data.result;
+};
+
+const fail=e=>alert(e.message);
+const ST={pending:'รออนุมัติ',approved:'อนุมัติแล้ว',done:'เสร็จสิ้น',cancelled:'ยกเลิก'};
+const NAME={Bookings:'การจอง',People:'ชื่อผู้ขอจอง',Labs:'ห้องปฏิบัติการ',Rooms:'ห้องประชุม',Equipment:'อุปกรณ์/ครุภัณฑ์',Users:'ผู้ใช้งานและสิทธิ์'};
+const COL={username:'ชื่อผู้ใช้',password:'รหัสผ่าน',name:'ชื่อ',role:'สิทธิ์',lab:'ห้องปฏิบัติการ',floor:'ชั้น',capacity:'ความจุ (คน)',layouts:'รูปแบบจัดห้อง (คั่นด้วย ,)',images:'ลิงก์รูป (คั่นด้วย ,)',created:'วันที่ส่งคำขอ',person:'ผู้ขอจอง',phone:'เบอร์โทร',title:'หัวข้อ',room:'ห้องประชุม',layout:'รูปแบบจัดห้อง',startDate:'วันเริ่ม',startTime:'เวลาเริ่ม',endDate:'วันสิ้นสุด',endTime:'เวลาสิ้นสุด',equipment:'อุปกรณ์',attendees:'จำนวนผู้เข้าร่วม',status:'สถานะ',approver:'ผู้อนุมัติ/ยกเลิก',approvedAt:'วันที่ดำเนินการ',cancelReason:'เหตุผลที่ยกเลิก'};
+const th=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+(+d.slice(0,4)+543):'';
+const dt=s=>s?th(s)+' '+s.slice(11)+' น.':'';
+const show=(k,v)=>['created','approvedAt'].includes(k)?dt(v):['startDate','endDate'].includes(k)?th(v):v;
+const when=b=>th(b.startDate)+' – '+th(b.endDate)+' เวลา '+b.startTime+'–'+b.endTime+' น.';
+const tag=s=>`<span class="tag ${s}">${ST[s]}</span>`;
+const opts=a=>a.map(x=>`<option value="${esc(x.name??x)}">`).join('');
+const imgs=s=>String(s||'').split(',').filter(Boolean).map(u=>`<img src="${esc(u.trim())}" alt="รูปห้องประชุม">`).join('');
+const open=h=>{
+  const d=$('#dlg');d.innerHTML=h;
+  const x=document.createElement('button');x.type='button';x.textContent='ปิด';x.onclick=()=>d.close();
+  const f=d.querySelector('form'),sub=f&&[...f.querySelectorAll('button')].filter(b=>b.type==='submit').pop(),bar=d.querySelector('.bar');
+  if(sub){const row=document.createElement('div');row.className='actions';sub.replaceWith(row);row.append(sub,x)}
+  else if(bar)bar.append(x);
+  else{const row=document.createElement('div');row.className='actions';row.append(x);d.append(row)}
+  if(!d.open)d.showModal()};
+const dlg=$('#dlg');
+
+async function load(){
+  D=await run('getData',token);
+  if(!D.me){token='';page='dash'}
+  if(page==='admin') A=await run('adminList',token,table);
+  render();
+}
+function go(p){page=p;load().catch(fail)}
+function render(){
+  const r=D.me?.role;
+  const item=(label,js,on)=>`<button class="${on?'on':''}" onclick="${js}">${label}</button>`;
+  const adm=(label,t,on)=>item(label,`table='${t}';go('admin')`,page==='admin'&&on);
+  $('#nav').innerHTML=item('📅 ปฏิทินการจอง',"go('dash')",page==='dash')+item('📝 ขอจองห้องประชุม','bookForm()').replace('class=""','class="book"')+
+    (r?item('📋 ตรวจสอบคำขอจอง',"go('review')",page==='review'):'')+
+    (r==='admin'?adm('🏢 จัดการห้องประชุม','Rooms',table==='Rooms')+adm('👥 ผู้ใช้งานและสิทธิ์','Users',table==='Users')+adm('⚙️ ตั้งค่าข้อมูล','People',!['Rooms','Users'].includes(table)):'')+
+    (r?item('🚪 ออกจากระบบ',"token='';go('dash')"):item('🔑 สำหรับเจ้าหน้าที่','loginForm()'));
+  const title={dash:'ปฏิทินการจอง',review:'ตรวจสอบคำขอจองห้องประชุม',admin:'ผู้ดูแลระบบ'}[page];
+  $('#head').innerHTML=`<h2>${title}</h2>`+(r?`<span>${esc(D.me.name)}<br><small>${r==='admin'?'ผู้ดูแลระบบ':'ผู้อนุมัติ'}</small></span>`:'');
+  $('#view').innerHTML={dash,review,admin}[page]();
+}
+const iso=d=>d.toLocaleDateString('sv-SE');
+const mins=t=>+t.slice(0,2)*60 + +t.slice(3);
+let from=8,to=18;
+function shift(k){const d=new Date(day+'T12:00');d.setDate(d.getDate()+k);day=iso(d);render()}
+function dash(){
+  const t=new Date(),today=iso(t),hm=t.toTimeString().slice(0,5);
+  const live=D.bookings.filter(b=>b.status!=='cancelled');
+  const on=d=>live.filter(b=>b.startDate<=d&&b.endDate>=d);
+  const busy=new Set(on(today).filter(b=>b.startTime<=hm&&b.endTime>hm).map(b=>b.room));
+const stats=[['การจองวันนี้',on(today).length,'#2563eb'],['ห้องว่างตอนนี้',D.rooms.filter(r=>!busy.has(r.name)).length,'#168a52'],['ห้องทั้งหมด',D.rooms.length,'#7c3aed'],['คำขอรออนุมัติ',live.filter(b=>b.status==='pending').length,'#d9600a']];
+const list=on(day);
+from=Math.min(8,...list.map(b=>+b.startTime.slice(0,2)));
+to=Math.max(18,...list.map(b=>Math.ceil(mins(b.endTime)/60)));
+const span=(to-from)60,pos=m=>(m-from60)/span100,line=pos(mins(hm));
+const rows=D.rooms.map((r,i)=><div class="row"><div><b>${esc(r.name)}</b><br>${esc(r.capacity)} ที่นั่ง</div><div class="lane" style="--step:${100/(to-from)}%" onclick="pickSlot(event,${i})">+
+list.filter(b=>b.room===r.name).map(b=><button class="blk ${b.status}" style="left:${pos(mins(b.startTime))}%;width:${(mins(b.endTime)-mins(b.startTime))/span*100}%" title="${esc(b.title)}" onclick="event.stopPropagation();detail('${esc(b.id)}')">${esc(b.title)}</button>).join('')+
+(day===today&&line>=0&&line<=100?<i class="now" style="left:${line}%"></i>:'')+'').join('');
+const next=live.filter(b=>b.endDate+b.endTime>=today+hm).sort((a,b)=>(a.startDate+a.startTime).localeCompare(b.startDate+b.startTime)).slice(0,6);
+return <div class="stats">${stats.map(([l,n,c])=>${l}${n}).join('')}</div> <div class="dash"><div><div class="card pad"><h3>ตารางการใช้ห้อง</h3> <div class="bar"><button onclick="shift(-1)" aria-label="วันก่อน">‹</button><input type="date" value="${day}" onchange="day=this.value||day;render()" aria-label="เลือกวันที่"><button onclick="shift(1)" aria-label="วันถัดไป">›</button><button onclick="day=iso(new Date());render()">วันนี้</button><b>${th(day)}</b></div> <div class="scroll"><div style="min-width:620px"><div class="row"><span></span><div class="hours">${Array.from({length:to-from},(_,i)=>${String(from+i).padStart(2,'0')}:00).join('')}</div></div>${rows}</div></div> <div class="bar"><small>กดช่องว่างเพื่อจอง</small>${['pending','approved','done'].map(tag).join('')}</div></div> <div class="card pad" style="margin-top:14px"><h3>ปฏิทินการจอง</h3>${calendar()}</div></div> <div class="card pad"><h3>การจองที่กำลังจะถึง</h3>${next.map(b=>${b.startTime} ${esc(b.title)}
+${th(b.startDate)} ${esc(b.room)}, ${esc(b.person)}
+${tag(b.status)}).join('')||'<p>ยังไม่มีการจอง กดปุ่มขอจองห้องประชุมเพื่อเริ่มได้เลย</p>'}</div></div>;
+}
+function pickSlot(e,i){
+const box=e.currentTarget.getBoundingClientRect();
+const h=Math.min(22,Math.floor(from+(e.clientX-box.left)/box.width(to-from)));
+const f=n=>String(n).padStart(2,'0')+':00';
+bookForm({room:D.rooms[i].name,startDate:day,endDate:day,startTime:f(h),endTime:f(h+1)});
+}
+function calendar(){
+const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+let h=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=><b>${d}</b>).join('')+''.repeat(first);
+for(let i=1;i<=n;i++){
+const day=${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')};
+h+=<div class="${new Date(y,m,i).toDateString()===new Date().toDateString()?'today':''}">${i}+D.bookings.filter(b=>b.startDate<=day&&b.endDate>=day).sort((a,b)=>a.startTime.localeCompare(b.startTime))
+.map(b=><button class="ev ${b.status}" onclick="detail('${esc(b.id)}')">${b.startTime} ${esc(b.title)}</button>).join('')+'';
+}
+return <div class="bar"><button onclick="move(-1)" aria-label="เดือนก่อน">‹</button><h2>${month.toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</h2><button onclick="move(1)" aria-label="เดือนถัดไป">›</button><div class="legend">${Object.keys(ST).map(tag).join('')}</div></div><div class="card"><div class="cal">${h}</div></div>;
+}
+function move(k){month=new Date(month.getFullYear(),month.getMonth()+k,1);render()}
+function detail(id){
+const b=D.bookings.find(x=>x.id===id),room=D.rooms.find(r=>r.name===b.room);
+open(<h2>${esc(b.title)}</h2>${tag(b.status)}<p>${when(b)}</p>+
+['person','lab','phone','room','layout','equipment','attendees','created','approver','approvedAt','cancelReason'].filter(k=>b[k])
+.map(k=><div><b>${COL[k]}:</b> ${esc(show(k,b[k]))}</div>).join('')+imgs(room?.images)+
+(D.me&&b.status!=='done'?<p class="bar">${b.status==='pending'?อนุมัติ:''}${b.status!=='cancelled'?ยกเลิกการจอง:''}</p>:''));
+}
+async function act(id,s,btn,reason){
+btn.disabled=true;
+try{await run('setStatus',token,id,s,reason);dlg.close();await load()}catch(e){fail(e);btn.disabled=false}
+}
+function cancelForm(id){
+const b=D.bookings.find(x=>x.id===id);
+open(<h2>ยกเลิกการจอง</h2><p>${esc(b.title)}<br>${when(b)}</p><form onsubmit="doCancel(event,'${esc(id)}')"><label>เหตุผลที่ยกเลิก *<textarea name="reason" rows="3" required></textarea></label><button class="p">ยืนยันยกเลิกการจอง</button></form>);
+}
+function doCancel(e,id){
+e.preventDefault();
+const reason=e.target.reason.value.trim();
+if(!reason)return alert('กรุณาระบุเหตุผลที่ยกเลิก');
+act(id,'cancelled',e.target.querySelector('button'),reason);
+}
+function bookForm(preset){
+const pick=(k,label,list)=><label>${label} *<input name="${k}" list="l_${k}" required placeholder="พิมพ์เพื่อค้นหา" autocomplete="off"><datalist id="l_${k}">${opts(list)}</datalist></label>;
+open(`ขอจองห้องประชุม
+${pick('person','ชื่อ-สกุลผู้ขอจอง',D.people)}${pick('lab','ห้องปฏิบัติการ',D.labs)}
+เบอร์โทรติดต่อ
+หัวข้อ/เรื่องการประชุม *
+${pick('room','ห้องประชุม',D.rooms)}
+${['startDate','startTime','endDate','endTime'].map(k=><label>${COL[k]} *<input name="${k}" type="${k.endsWith('Date')?'date':'time'}" required></label>).join('')}
+จองหลายวันจะใช้ช่วงเวลาเดียวกันทุกวัน
+อุปกรณ์เพิ่มเติม${D.equipment.map(x=><div><input type="checkbox" name="eq" value="${esc(x.name)}"> ${esc(x.name)}</div>).join('')}
+จำนวนผู้เข้าร่วมประชุม
+ส่งคำขอจองห้องประชุม); const f=dlg.querySelector('form'); f.person.onchange=()=>{const p=D.people.find(p=>p.name===f.person.value);if(p?.lab)f.lab.value=p.lab}; f.room.onchange=()=>{const r=D.rooms.find(r=>r.name===f.room.value); $('#extra').innerHTML=!r?'':(r.layouts?รูปแบบการจัดห้อง *เลือกรูปแบบ${r.layouts.split(',').map(x=><option>${esc(x.trim())}</option>).join('')}:'')+ความจุ ${esc(r.capacity)} คน${imgs(r.images)}}; if(preset){for(const k in preset)f[k].value=preset[k];f.room.onchange()} } async function send(e){ e.preventDefault(); const f=e.target,fd=new FormData(f),o=Object.fromEntries(fd); o.equipment=fd.getAll('eq').join(', ');delete o.eq; const btn=f.querySelector('button.p');btn.disabled=true; try{await run('createBooking',o);dlg.close();alert('ส่งคำขอแล้ว รอการอนุมัติ');await load()}catch(x){fail(x);btn.disabled=false} } function review(){ const list=D.bookings.filter(b=>!filter||b.status===filter).sort((a,b)=>(b.startDate+b.startTime).localeCompare(a.startDate+a.startTime)); return ทุกสถานะ${Object.entries(ST).map(([k,v])=><option value="${k}" ${k===filter?'selected':''}>${v}</option>).join('')}
+วันเวลาหัวข้อห้องผู้ขอสถานะผู้อนุมัติ/ยกเลิก${list.map(b=><tr><td>${when(b)}</td><td>${esc(b.title)}</td><td>${esc(b.room)}</td><td>${esc(b.person)}</td><td>${tag(b.status)}${b.cancelReason?
+${esc(b.cancelReason)}:''}</td><td>${esc(b.approver)}</td><td><button onclick="detail('${esc(b.id)}')">ตรวจสอบ</button></td></tr>).join('')||'ยังไม่มีรายการ'}; } function admin(){ const cols=A.cols.filter(c=>!['id','images'].includes(c)); return ${Object.entries(NAME).map(([k,v])=><option value="${k}" ${k===table?'selected':''}>${v}</option>).join('')}${table!=='Bookings'?'เพิ่มรายการ':''}
+${cols.map(c=><th>${COL[c]}</th>).join('')}${A.rows.map((r,i)=><tr>${cols.map(c=>${esc(show(c,r[c]))}).join('')}<td><button onclick="edit(${i})">แก้ไข</button> <button onclick="del(${i})">ลบ</button></td></tr>).join('')}; } function edit(i){ const r=A.rows[i]||{}; const choices={role:{admin:'ผู้ดูแลระบบ',approver:'ผู้อนุมัติ'},status:{pending:ST.pending,approved:ST.approved,cancelled:ST.cancelled}}; open(${NAME[table]}${A.cols.filter(c=>!['id','created','approvedAt'].includes(c)).map(c=><label>${COL[c]}${choices[c] ?${Object.entries(choices[c]).map(([k,v])=><option value="${k}" ${r[c]===k?'selected':''}>${v}</option>).join('')} :}</label>).join('')}
+${table==='Rooms'?'แนบรูปห้อง (เลือกได้หลายรูป)'+imgs(r.images):''}
+บันทึก
+`);
+}
+const read=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
+async function save(e,i){
+e.preventDefault();
+const f=e.target,o={...A.rows[i],...Object.fromEntries(new FormData(f))},btn=f.querySelector('button.p');
+btn.disabled=true;
+try{
+for(const file of f.querySelector('#files')?.files||[]){
+const url=await run('uploadImage',token,await read(file),file.name);
+o.images=[o.images,url].filter(Boolean).join(',');
+}
+await run('adminSave',token,table,o);dlg.close();await load();
+}catch(x){fail(x);btn.disabled=false}
+}
+async function del(i){
+if(!confirm('ลบรายการนี้ถาวร?'))return;
+try{await run('adminDelete',token,table,A.rows[i].id);await load()}catch(e){fail(e)}
+}
+function loginForm(){
+open(<h2>เข้าสู่ระบบผู้อนุมัติ/ผู้ดูแล</h2><form onsubmit="doLogin(event)"><label>ชื่อผู้ใช้<input name="u" required></label><label>รหัสผ่าน<input name="p" type="password" required></label><button class="p">เข้าสู่ระบบ</button></form>);
+}
+async function doLogin(e){
+e.preventDefault();
+try{token=await run('login',e.target.u.value,e.target.p.value);dlg.close();await load()}catch(x){fail(x)}
+}
+load().catch(fail);
