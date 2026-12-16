@@ -199,19 +199,24 @@ function doCancel(e,id){
   act(id,'cancelled',e.target.querySelector('button'),reason);
 }
 function bookForm(preset){
-  const pick=(k,label,list)=>`<label>${label} *<input name="${k}" list="l_${k}" required placeholder="พิมพ์เพื่อค้นหา" autocomplete="off"><datalist id="l_${k}">${opts(list)}</datalist></label>`;
+  const pick=(k,label,list)=>`<label>${label} *<input name="${k}" list="l_${k}" required placeholder="เลือกจากรายการ หรือพิมพ์ชื่อใหม่" autocomplete="off"><datalist id="l_${k}">${opts(list)}</datalist></label>`;
+  const drop=(k,label,list)=>`<label>${label} *<select name="${k}" required><option value="">-- เลือก${label} --</option>${list.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('')}</select></label>`;
   open(`<h2>ขอจองห้องประชุม</h2><form onsubmit="send(event)">
-  ${pick('person','ชื่อ-สกุลผู้ขอจอง',D.people)}${pick('lab','ห้องปฏิบัติการ',D.labs)}
+  ${pick('person','ชื่อ-สกุลผู้ขอจอง',D.people)}
+  ${drop('lab','ห้องปฏิบัติการ',D.labs)}
   <label>เบอร์โทรติดต่อ<input name="phone" type="tel"></label>
   <label>หัวข้อ/เรื่องการประชุม *<input name="title" required></label>
-  ${pick('room','ห้องประชุม',D.rooms)}<div id="extra"></div>
+  ${drop('room','ห้องประชุม',D.rooms)}<div id="extra"></div>
   <div class="two">${['startDate','startTime','endDate','endTime'].map(k=>`<label>${COL[k]} *<input name="${k}" type="${k.endsWith('Date')?'date':'time'}" required></label>`).join('')}</div>
   <small>จองหลายวันจะใช้ช่วงเวลาเดียวกันทุกวัน</small>
   <fieldset><legend>อุปกรณ์เพิ่มเติม</legend>${D.equipment.map(x=>`<div><input type="checkbox" name="eq" value="${esc(x.name)}"> ${esc(x.name)}</div>`).join('')}</fieldset>
   <label>จำนวนผู้เข้าร่วมประชุม<input name="attendees" type="number" min="1"></label>
   <button class="p">ส่งคำขอจองห้องประชุม</button></form>`);
   const f=dlg.querySelector('form');
-  f.person.onchange=()=>{const p=D.people.find(p=>p.name===f.person.value);if(p?.lab)f.lab.value=p.lab};
+  f.person.oninput=f.person.onchange=()=>{
+    const p=D.people.find(p=>p.name===f.person.value.trim());
+    if(p?.lab) f.lab.value=p.lab;
+  };
   f.room.onchange=()=>{const r=D.rooms.find(r=>r.name===f.room.value);
     $('#extra').innerHTML=!r?'':(r.layouts?`<label>รูปแบบการจัดห้อง *<select name="layout" required><option value="">เลือกรูปแบบ</option>${r.layouts.split(',').map(x=>`<option>${esc(x.trim())}</option>`).join('')}</select></label>`:'')+`<p>ความจุ ${esc(r.capacity)} คน${imgs(r.images)}</p>`};
   if(preset){for(const k in preset)f[k].value=preset[k];f.room.onchange()}
