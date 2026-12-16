@@ -117,21 +117,28 @@ app.post('/api/rpc/:fn', async (req, res) => {
         equipment: await getRows('Equipment')
       };
     } 
-    else if (fn === 'createBooking') {
+        else if (fn === 'createBooking') {
       const [f] = a;
+      const personName = String(f.person || '').trim();
+      if (!personName) throw new Error('กรุณาระบุชื่อ-สกุลผู้ขอจอง');
       const people = await getRows('People');
       const labs = await getRows('Labs');
       const rooms = await getRows('Rooms');
-      if (!people.some(p => p.name === f.person)) throw new Error('กรุณาเลือกชื่อผู้จองจากรายการ');
       if (!labs.some(l => l.name === f.lab)) throw new Error('กรุณาเลือกห้องปฏิบัติการจากรายการ');
       const room = rooms.find(r => r.name === f.room);
       if (!room) throw new Error('กรุณาเลือกห้องประชุมจากรายการ');
       if (room.layouts && !f.layout) throw new Error('กรุณาเลือกรูปแบบการจัดห้อง');
       if (!String(f.title || '').trim()) throw new Error('กรุณาระบุหัวข้อการประชุม');
-      const b = Object.assign({}, f, { id: '', created: nowBangkok(), status: 'pending', approver: '', approvedAt: '', cancelReason: '' });
+      
+      // หากยังไม่มีชื่อผู้จองในระบบ ให้บันทึกเพิ่มลงตาราง people อัตโนมัติ
+      if (!people.some(p => p.name === personName)) {
+        await saveRow('People', { id: '', name: personName, lab: f.lab });
+      }
+      
+      const b = Object.assign({}, f, { id: '', person: personName, created: nowBangkok(), status: 'pending', approver: '', approvedAt: '', cancelReason: '' });
       await checkBooking(b);
       await saveRow('Bookings', b);
-    } 
+    }
     else if (fn === 'setStatus') {
       const [token, id, status, reasonRaw] = a;
       const u = await needUser(token, ['admin', 'approver']);
