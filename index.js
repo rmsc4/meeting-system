@@ -159,7 +159,7 @@ app.post('/api/rpc/:fn', async (req, res) => {
     } 
     else if (fn === 'adminSave') {
       const [token, n, o] = a;
-      const me = await needUser(token, ['admin']);
+      const me = await needUser(token, n === 'Bookings' ? ['admin', 'approver'] : ['admin']);
       if (!S[n]) throw new Error('ไม่พบตาราง');
       const rows = await getRows(n);
       const old = rows.find(r => r.id === o.id);
@@ -178,10 +178,10 @@ app.post('/api/rpc/:fn', async (req, res) => {
     } 
     else if (fn === 'adminDelete') {
       const [token, n, id] = a;
-      const me = await needUser(token, ['admin']);
+      const me = await needUser(token, n === 'Bookings' ? ['admin', 'approver'] : ['admin']);
       if (!S[n] || (n === 'Users' && id === me.id)) throw new Error('ลบรายการนี้ไม่ได้');
       await pool.query(`DELETE FROM ${n.toLowerCase()} WHERE id = $1`, [id]);
-    } 
+    }  
     else if (fn === 'uploadImage') {
       const [token, dataUrl] = a;
       await needUser(token, ['admin']);
