@@ -231,7 +231,28 @@ async function send(e){
 function review(){
   const list=D.bookings.filter(b=>!filter||b.status===filter).sort((a,b)=>(b.startDate+b.startTime).localeCompare(a.startDate+a.startTime));
   return `<div class="bar"><select onchange="filter=this.value;render()" aria-label="กรองสถานะ"><option value="">ทุกสถานะ</option>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===filter?'selected':''}>${v}</option>`).join('')}</select></div>
-  <div class="card scroll"><table><tr><th>วันเวลา</th><th>หัวข้อ</th><th>ห้อง</th><th>ผู้ขอ</th><th>สถานะ</th><th>ผู้อนุมัติ/ยกเลิก</th><th></th></tr>${list.map(b=>`<tr><td>${when(b)}</td><td>${esc(b.title)}</td><td>${esc(b.room)}</td><td>${esc(b.person)}</td><td>${tag(b.status)}${b.cancelReason?`<br><small>${esc(b.cancelReason)}</small>`:''}</td><td>${esc(b.approver)}</td><td><button onclick="detail('${esc(b.id)}')">ตรวจสอบ</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีรายการ</td></tr>'}</table></div>`;
+  <div class="card scroll"><table><tr><th>วันเวลา</th><th>หัวข้อ</th><th>ห้อง</th><th>ผู้ขอ</th><th>สถานะ</th><th>ผู้อนุมัติ/ยกเลิก</th><th>จัดการ</th></tr>${list.map(b=>`<tr><td>${when(b)}</td><td>${esc(b.title)}</td><td>${esc(b.room)}</td><td>${esc(b.person)}</td><td>${tag(b.status)}${b.cancelReason?`<br><small>${esc(b.cancelReason)}</small>`:''}</td><td>${esc(b.approver)}</td><td style="white-space:nowrap"><button onclick="detail('${esc(b.id)}')">ตรวจสอบ</button> <button onclick="editBooking('${esc(b.id)}')">แก้ไข</button> <button onclick="delBooking('${esc(b.id)}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีรายการ</td></tr>'}</table></div>`;
+}
+function editBooking(id){
+  const r=D.bookings.find(x=>x.id===id);if(!r)return;
+  const cols=['person','lab','phone','title','room','layout','startDate','startTime','endDate','endTime','equipment','attendees','status','approver','cancelReason'];
+  const choices={status:{pending:ST.pending,approved:ST.approved,done:ST.done,cancelled:ST.cancelled}};
+  open(`<h2>แก้ไขการจอง</h2><form onsubmit="saveBooking(event,'${esc(id)}')">${cols.map(c=>`<label>${COL[c]}${choices[c]
+    ?`<select name="${c}">${Object.entries(choices[c]).map(([k,v])=>`<option value="${k}" ${r[c]===k?'selected':''}>${v}</option>`).join('')}</select>`
+    :c==='room'?`<select name="${c}">${D.rooms.map(x=>`<option value="${esc(x.name)}" ${r[c]===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
+    :c==='lab'?`<select name="${c}">${D.labs.map(x=>`<option value="${esc(x.name)}" ${r[c]===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`
+    :`<input name="${c}" value="${esc(r[c])}" type="${c.endsWith('Date')?'date':c.endsWith('Time')?'time':c==='attendees'?'number':'text'}">`}</label>`).join('')}
+  <p><button class="p">บันทึกการแก้ไข</button></p></form>`);
+}
+async function saveBooking(e,id){
+  e.preventDefault();
+  const f=e.target,old=D.bookings.find(x=>x.id===id),o={...old,...Object.fromEntries(new FormData(f))},btn=f.querySelector('button.p');
+  btn.disabled=true;
+  try{await run('adminSave',token,'Bookings',o);dlg.close();await load()}catch(x){fail(x);btn.disabled=false}
+}
+async function delBooking(id){
+  if(!confirm('ลบรายการจองนี้ถาวร?'))return;
+  try{await run('adminDelete',token,'Bookings',id);await load()}catch(e){fail(e)}
 }
 function admin(){
   const cols=A.cols.filter(c=>!['id','images'].includes(c));
