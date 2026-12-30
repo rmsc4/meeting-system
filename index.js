@@ -13,7 +13,40 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
+async function pushLineMessage(to, text) {
+  const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+  if (!token || !to) return;
+  try {
+    await fetch('https://' + 'api.line.me/v2/bot/message/push', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        to: to,
+        messages: [{ type: 'text', text: text }]
+      })
+    });
+  } catch (err) {
+    console.error('LINE Push Error:', err.message);
+  }
+}
 
+app.post('/api/webhook', async (req, res) => {
+  res.sendStatus(200);
+  const events = req.body.events || [];
+  for (const ev of events) {
+    if (ev.type === 'message' && ev.message.type === 'text') {
+      const msg = ev.message.text.trim().toLowerCase();
+      if (msg === 'id' || msg === 'groupid') {
+        const targetId = ev.source.groupId || ev.source.roomId || ev.source.userId;
+        const typeName = ev.source.groupId ? 'Group ID' : 'User ID';
+        await pushLineMessage(targetId, `รหัส ${typeName} ของห้องนี้คือ:\n${targetId}`);
+      }
+    }
+  }
+});
 const S = {
   Users: ['id','username','password','name','role'],
   People: ['id','name','lab'],
@@ -138,6 +171,17 @@ app.post('/api/rpc/:fn', async (req, res) => {
       const b = Object.assign({}, f, { id: '', person: personName, created: nowBangkok(), status: 'pending', approver: '', approvedAt: '', cancelReason: '' });
       await checkBooking(b);
       await saveRow('Bookings', b);
+  const groupId = process.env.LINE_GROUP_ID;
+      if (groupId) {
+        const appUrl = "https://" + "meeting-system-6ae8" + "." + "onrender" + "." + "com";
+        const msg = `🔔 มีคำขอจองห้องประชุมใหม่\n` +
+                    `📌 หัวข้อ: ${b.title}\n` +
+                    `🏢 ห้อง: ${b.room}\n` +
+                    `📅 วันที่: ${b.startDate} ถึง ${b.endDate}\n` +
+                    `⏰ เวลา: ${b.startTime} - ${b.endTime} น.\n` +
+                    `👤 ผู้ขอจอง: ${b.person} (${b.lab})\n` +
+                    `🔗 ตรวจสอบ/อนุมัติ: ${appUrl}`;
+        await pushLineMessage(groupId, msg);}
     }
     else if (fn === 'setStatus') {
       const [token, id, status, reasonRaw] = a;
@@ -150,6 +194,18 @@ app.post('/api/rpc/:fn', async (req, res) => {
       if (!b) throw new Error('ไม่พบรายการ');
       if (status === 'approved') await checkBooking(b);
       await saveRow('Bookings', Object.assign(b, { status, approver: u.name, approvedAt: nowBangkok(), cancelReason: reason }));
+          const groupId = process.env.LINE_GROUP_ID;
+      if (groupId) {
+        const icon = status === 'approved' ? '✅ อนุมัติการจองแล้ว' : '❌ ยกเลิกการจองแล้ว';
+        const msg = `${icon}\n` +
+                    `📌 หัวข้อ: ${b.title}\n` +
+                    `🏢 ห้อง: ${b.room}\n` +
+                    `📅 วันที่: ${b.startDate} (${b.startTime}-${b.endTime} น.)\n` +
+                    `👤 ผู้ขอจอง: ${b.person}\n` +
+                    `✍️ โดย: ${u.name}` +
+                    (reason ? `\n💬 เหตุผล: ${reason}` : '');
+        await pushLineMessage(groupId, msg);
+      }
     } 
     else if (fn === 'adminList') {
       const [token, n] = a;
