@@ -16,20 +16,23 @@ const pool = new Pool({
 async function pushLineMessage(to, text) {
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
   if (!token || !to) return;
-  try {
-    await fetch('https://' + 'api.line.me/v2/bot/message/push', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        to: to,
-        messages: [{ type: 'text', text: text }]
-      })
-    });
-  } catch (err) {
-    console.error('LINE Push Error:', err.message);
+  const targets = String(to).split(',').map(s => s.trim()).filter(Boolean);
+  for (const target of targets) {
+    try {
+      await fetch('https://' + 'api.line.me/v2/bot/message/push', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          to: target,
+          messages: [{ type: 'text', text: text }]
+        })
+      });
+    } catch (err) {
+      console.error('LINE Push Error:', err.message);
+    }
   }
 }
 
