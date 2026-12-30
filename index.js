@@ -185,6 +185,14 @@ app.post('/api/rpc/:fn', async (req, res) => {
                     `👤 ผู้ขอจอง: ${b.person} (${b.lab})\n` +
                     `🔗 ตรวจสอบ/อนุมัติ: ${appUrl}`;
         await pushLineMessage(groupId, msg);}
+      if (b.lineUserId) {
+        const userMsg = `📩 ระบบได้รับคำขอจองห้องประชุมของคุณเรียบร้อยแล้ว (อยู่ระหว่างรออนุมัติ)\n` +
+                        `📌 หัวข้อ: ${b.title}\n` +
+                        `🏢 ห้อง: ${b.room}\n` +
+                        `📅 วันที่: ${b.startDate} ถึง ${b.endDate}\n` +
+                        `⏰ เวลา: ${b.startTime} - ${b.endTime} น.`;
+        await pushLineMessage(b.lineUserId, userMsg);
+      }
     }
     else if (fn === 'setStatus') {
       const [token, id, status, reasonRaw] = a;
