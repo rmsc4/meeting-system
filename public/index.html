@@ -207,7 +207,7 @@ function bookForm(preset){
   <label>เบอร์โทรติดต่อ<input name="phone" type="tel"></label>
   <label>หัวข้อ/เรื่องการประชุม *<input name="title" required></label>
   ${drop('room','ห้องประชุม',D.rooms)}<div id="extra"></div>
-${(()=>{const ts=[];for(let h=7;h<=21;h++)for(let m of['00','30'])ts.push(`${String(h).padStart(2,'0')}:${m}`);const tOpt=ts.map(t=>`<option value="${t}">${t} น.</option>`).join('');return `<div class="two">${['startDate','startTime','endDate','endTime'].map(k=>`<label>${COL[k]} *${k.endsWith('Date')?`<input name="${k}" type="date" required>`:`<select name="${k}" required><option value="">-- เลือกเวลา --</option>${tOpt}</select>`}</label>`).join('')}</div>`;})()}
+${(()=>{const ts=[];for(let h=7;h<=21;h++)for(let m of['00','30'])ts.push(`${String(h).padStart(2,'0')}:${m}`);const tOpt=ts.map(t=>`<option value="${t}">${t} น.</option>`).join('');return `<div class="two">${['startDate','startTime','endDate','endTime'].map(k=>`<label>${COL[k]} *${k.endsWith('Date')?`<div style="position:relative;margin-top:4px"><input name="${k}" type="date" required style="margin:0;color:transparent" onchange="this.nextElementSibling.textContent=th(this.value)"><span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none"></span></div>`:`<select name="${k}" required><option value="">-- เลือกเวลา --</option>${tOpt}</select>`}</label>`).join('')}</div>`;})()}
   <small>จองหลายวันจะใช้ช่วงเวลาเดียวกันทุกวัน</small>
   <fieldset><legend>อุปกรณ์เพิ่มเติม</legend>${D.equipment.map(x=>`<div><input type="checkbox" name="eq" value="${esc(x.name)}"> ${esc(x.name)}</div>`).join('')}</fieldset>
   <label>จำนวนผู้เข้าร่วมประชุม<input name="attendees" type="number" min="1"></label>
@@ -220,6 +220,7 @@ ${(()=>{const ts=[];for(let h=7;h<=21;h++)for(let m of['00','30'])ts.push(`${Str
   f.room.onchange=()=>{const r=D.rooms.find(r=>r.name===f.room.value);
     $('#extra').innerHTML=!r?'':(r.layouts?`<label>รูปแบบการจัดห้อง *<select name="layout" required><option value="">เลือกรูปแบบ</option>${r.layouts.split(',').map(x=>`<option>${esc(x.trim())}</option>`).join('')}</select></label>`:'')+`<p>ความจุ ${esc(r.capacity)} คน${imgs(r.images)}</p>`};
   if(preset){for(const k in preset)f[k].value=preset[k];f.room.onchange()}
+['startDate','endDate'].forEach(k=>{if(f[k].value)f[k].nextElementSibling.textContent=th(f[k].value)});
 }
 async function send(e){
   e.preventDefault();
