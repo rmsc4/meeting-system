@@ -4,6 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://line-scdn.net"></script>
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--g:#12875a;--ink:#1f332b;--mute:#6b7f76;--line:#e3ece7;--shadow:0 6px 24px rgba(18,80,55,.07)}
@@ -90,6 +91,16 @@ main{max-width:1250px;padding:16px}
 <dialog id="dlg"></dialog>
 <script>
 let D, token='', page='dash', day=new Date().toLocaleDateString('sv-SE'), month=new Date(), filter='', table='Rooms', A;
+let lineUserId = '';
+if (window.liff) {
+  liff.init({ liffId: '2013496609-2oREuuZW' }).then(async () => {
+    if (liff.isLoggedIn()) {
+      const profile = await liff.getProfile();
+      lineUserId = profile.userId;
+    }
+  }).catch(e => console.log('LIFF:', e));
+}
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 //const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
@@ -225,7 +236,7 @@ ${(()=>{const ts=[];for(let h=7;h<=21;h++)for(let m of['00','30'])ts.push(`${Str
 async function send(e){
   e.preventDefault();
   const f=e.target,fd=new FormData(f),o=Object.fromEntries(fd);
-  o.equipment=fd.getAll('eq').join(', ');delete o.eq;
+  o.equipment=fd.getAll('eq').join(', ');delete o.eq;o.lineUserId=lineUserId;
   const btn=f.querySelector('button.p');btn.disabled=true;
   try{await run('createBooking',o);dlg.close();alert('ส่งคำขอแล้ว รอการอนุมัติ');await load()}catch(x){fail(x);btn.disabled=false}
 }
