@@ -207,7 +207,7 @@ function bookForm(preset){
   <label>เบอร์โทรติดต่อ<input name="phone" type="tel"></label>
   <label>หัวข้อ/เรื่องการประชุม *<input name="title" required></label>
   ${drop('room','ห้องประชุม',D.rooms)}<div id="extra"></div>
-  <div class="two">${['startDate','startTime','endDate','endTime'].map(k=>`<label>${COL[k]} *<input name="${k}" type="${k.endsWith('Date')?'date':'time'}" required></label>`).join('')}</div>
+${(()=>{const ts=[];for(let h=7;h<=21;h++)for(let m of['00','30'])ts.push(`${String(h).padStart(2,'0')}:${m}`);const tOpt=ts.map(t=>`<option value="${t}">${t} น.</option>`).join('');return `<div class="two">${['startDate','startTime','endDate','endTime'].map(k=>`<label>${COL[k]} *${k.endsWith('Date')?`<input name="${k}" type="date" required>`:`<select name="${k}" required><option value="">-- เลือกเวลา --</option>${tOpt}</select>`}</label>`).join('')}</div>`;})()}
   <small>จองหลายวันจะใช้ช่วงเวลาเดียวกันทุกวัน</small>
   <fieldset><legend>อุปกรณ์เพิ่มเติม</legend>${D.equipment.map(x=>`<div><input type="checkbox" name="eq" value="${esc(x.name)}"> ${esc(x.name)}</div>`).join('')}</fieldset>
   <label>จำนวนผู้เข้าร่วมประชุม<input name="attendees" type="number" min="1"></label>
