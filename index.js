@@ -53,7 +53,7 @@ const S = {
   Labs: ['id','name'],
   Rooms: ['id','name','floor','capacity','layouts','images'],
   Equipment: ['id','name'],
-  Bookings: ['id','created','person','lab','phone','title','room','layout','startDate','startTime','endDate','endTime','equipment','attendees','status','approver','approvedAt','cancelReason']
+  Bookings: ['id','created','person','lab','phone','title','room','layout','startDate','startTime','endDate','endTime','equipment','attendees','status','approver','approvedAt','cancelReason','lineUserId']
 };
 
 const sessions = new Map();
@@ -205,6 +205,16 @@ app.post('/api/rpc/:fn', async (req, res) => {
                     `✍️ โดย: ${u.name}` +
                     (reason ? `\n💬 เหตุผล: ${reason}` : '');
         await pushLineMessage(groupId, msg);
+      }
+            if (b.lineUserId) {
+        const icon = status === 'approved' ? '✅ คำขอจองห้องประชุมของคุณได้รับการอนุมัติแล้ว' : '❌ คำขอจองห้องประชุมของคุณถูกยกเลิก';
+        const userMsg = `${icon}\n` +
+                        `📌 หัวข้อ: ${b.title}\n` +
+                        `🏢 ห้อง: ${b.room}\n` +
+                        `📅 วันที่: ${b.startDate} (${b.startTime}-${b.endTime} น.)\n` +
+                        `✍️ ผู้อนุมัติ: ${u.name}` +
+                        (reason ? `\n💬 เหตุผลที่ยกเลิก: ${reason}` : '');
+        await pushLineMessage(b.lineUserId, userMsg);
       }
     } 
     else if (fn === 'adminList') {
